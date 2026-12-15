@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Makeup Robot · Card Stack</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff6f9;--ink:#5b3346;--soft:#9c7486;--deep:#d9578c;color-scheme:light;box-sizing:border-box}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(ellipse at 50% 0%,#fff 0%,var(--bg) 60%,#fde8f0 100%);color:var(--ink);font-family:"Nunito",ui-rounded,system-ui,sans-serif;line-height:1.65;overflow:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+h1,h2,h3,.logo{font-family:"Fraunces",Georgia,serif}
+.top{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:1rem 1.4rem;z-index:30}
+.logo{font-style:italic;color:var(--deep);font-size:1.15rem;text-decoration:none;background:none;border:0;cursor:pointer;padding:0}
+.count{font-weight:800;font-size:.8rem;letter-spacing:.15em;color:var(--soft)}
+.stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;perspective:1600px;perspective-origin:50% 0%;padding:4.5rem 1rem 4.5rem 4.2rem}
+.deck{position:relative;width:min(1000px,100%);height:min(640px,100%);transform-style:preserve-3d}
+.card{position:absolute;inset:0;border-radius:30px;background:var(--c);box-shadow:0 30px 60px -20px rgba(160,60,100,.35),0 0 0 2px rgba(255,255,255,.7) inset;transform-origin:50% 0%;transition:transform .9s cubic-bezier(.65,0,.2,1),opacity .9s cubic-bezier(.65,0,.2,1),filter .9s;will-change:transform;overflow:hidden;display:flex;flex-direction:column}
+.card.past{transform:translateY(-40%) rotateX(78deg) scale(.92);opacity:0;pointer-events:none}
+.card.now{transform:none;opacity:1;z-index:10}
+.card.next1{transform:translateY(22px) scale(.95);opacity:1;z-index:9;filter:saturate(.9) brightness(.98);pointer-events:none}
+.card.next2{transform:translateY(40px) scale(.9);opacity:1;z-index:8;filter:saturate(.8) brightness(.96);pointer-events:none}
+.card.far{transform:translateY(54px) scale(.86);opacity:0;z-index:1;pointer-events:none}
+.inner{flex:1;overflow-y:auto;padding:2.2rem 2.4rem 2rem;scrollbar-width:thin;scrollbar-color:rgba(91,51,70,.3) transparent}
+.card:not(.now) .inner{overflow:hidden}
+.label{display:inline-block;font-weight:800;font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;background:rgba(255,255,255,.65);color:var(--deep);padding:.25rem .8rem;border-radius:999px}
+.card h2{font-size:clamp(1.9rem,5vw,3rem);line-height:1.05;margin:.6rem 0 1.2rem;max-width:16ch}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem}
+.box{background:rgba(255,255,255,.72);border-radius:20px;padding:1rem 1.2rem}
+.box h3{margin:0 0 .3rem;font-size:1.1rem}
+.box p,.box li{font-size:.94rem;margin:.2rem 0}
+.box b.k{display:inline-flex;align-items:center;justify-content:center;width:1.5rem;height:1.5rem;border-radius:50%;background:var(--deep);color:#fff;font-size:.75rem;margin-right:.45rem;font-family:"Nunito",sans-serif;vertical-align:middle}
+.ph{display:flex;align-items:center;justify-content:center;min-height:150px;margin-top:.7rem;border:2px dashed rgba(217,87,140,.55);border-radius:16px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.6),rgba(255,255,255,.6) 12px,rgba(255,255,255,.25) 12px,rgba(255,255,255,.25) 24px);color:var(--deep);font-weight:800;text-align:center;padding:1rem;font-size:.9rem}
+ul,ol{padding-left:1.15rem;margin:.3rem 0}
+.team2{grid-template-columns:repeat(2,1fr)}
+@media(max-width:640px){.team2{grid-template-columns:1fr}}
+/* cover */
+.cover .inner{display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.cover h1{font-size:clamp(3rem,11vw,6.5rem);line-height:.95;margin:.6rem 0;color:var(--deep)}
+.cover h1 em{color:var(--ink);font-weight:500}
+.cover p{max-width:460px;font-size:1.05rem}
+.go{margin-top:1rem;background:var(--ink);color:#fff;border:0;font:inherit;font-weight:800;padding:.7rem 1.5rem;border-radius:999px;cursor:pointer}
+.go:hover{background:var(--deep)}
+.hint{margin-top:1.4rem;font-size:.8rem;color:var(--soft);font-weight:700}
+.toc{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem;margin-top:1.6rem;width:100%;max-width:700px}
+.toc button{all:unset;cursor:pointer;background:rgba(255,255,255,.7);border-radius:16px;padding:.6rem .9rem;font-weight:800;font-size:.88rem}
+.toc button span{display:block;font-size:.7rem;color:var(--soft);letter-spacing:.12em}
+.toc button:hover{background:#fff}
+/* team */
+.av{width:58px;height:58px;border-radius:50%;background:#fff;color:var(--deep);display:flex;align-items:center;justify-content:center;font-family:"Fraunces",serif;font-weight:600;font-size:1.2rem;margin-bottom:.4rem}
+.box small{color:var(--soft)}
+/* rail */
+.rail{position:fixed;left:1.1rem;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:.55rem;z-index:30}
+.rail button{all:unset;cursor:pointer;width:12px;height:12px;border-radius:50%;background:#f3c6d8;position:relative;transition:transform .3s,background .3s}
+.rail button:hover{transform:scale(1.3)}
+.rail button.on{background:var(--deep);transform:scale(1.35)}
+.rail button span{position:absolute;left:22px;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:.75rem;font-weight:800;background:#fff;padding:.1rem .6rem;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s;box-shadow:0 4px 12px rgba(160,60,100,.15)}
+.rail button:hover span,.rail button:focus-visible span{opacity:1}
+.ctrl{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 1rem);left:50%;transform:translateX(-50%);display:flex;gap:.6rem;z-index:30}
+.ctrl button{all:unset;cursor:pointer;background:#fff;color:var(--ink);font-weight:800;font-size:.85rem;padding:.5rem 1.2rem;border-radius:999px;box-shadow:0 6px 16px rgba(160,60,100,.15)}
+.ctrl button:hover{background:var(--deep);color:#fff}
+.ctrl button:disabled{opacity:.35;cursor:default;background:#fff;color:var(--ink)}
+.now .reveal>*{animation:up .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*70ms + 380ms)}
+@keyframes up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media(max-width:640px){
+.stage{padding:4.2rem .8rem 4.6rem}
+.rail{display:none}
+.inner{padding:1.6rem 1.3rem}
+.card.next1{transform:translateY(14px) scale(.95)}.card.next2{transform:translateY(26px) scale(.9)}
+}
+@media (prefers-reduced-motion:reduce){.card{transition:opacity .3s}.card.past{transform:none}.card.next1,.card.next2{transform:none;opacity:0}.now .reveal>*{animation:none}}
+</style>
+</head>
+<body>
+<div class="top"><button class="logo" data-go="0">Makeup Robot</button><div class="count" id="count">01 / 08</div></div>
+<nav class="rail" id="rail" aria-label="Sections"></nav>
+
+<div class="stage"><div class="deck" id="deck">
+
+<section class="card cover" data-name="Home" style="--c:linear-gradient(150deg,#fff 0%,#ffd9e8 60%,#ffc6dc 100%)"><div class="inner reveal">
+<span class="label">Robotics Final Report</span>
+<h1>Makeup<br><em>Robot</em></h1>
+<p>A UR7e robot arm applying makeup to a styrofoam head. Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p>
+<div><button class="go" data-go="1">Start reading</button></div>
+<div class="toc">
+<button data-go="1"><span>01</span>Introduction</button><button data-go="2"><span>02</span>Design</button><button data-go="3"><span>03</span>Implementation</button><button data-go="4"><span>04</span>Results</button><button data-go="5"><span>05</span>Conclusion</button><button data-go="6"><span>06</span>Team</button><button data-go="7"><span>07</span>Materials</button>
+</div>
+<div class="hint">Scroll, swipe, or use the arrow keys to flip through</div>
+</div></section>
+
+<section class="card" data-name="Introduction" style="--c:#ffd3e3"><div class="inner reveal">
+<span class="label">01 · Introduction</span>
+<h2>Lorem ipsum dolor sit amet.</h2>
+<div class="cols">
+<div class="box"><h3><b class="k">a</b>End Goal</h3><p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p></div>
+<div class="box"><h3><b class="k">b</b>Why Is This Interesting?</h3><p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore.</p><ul><li>Lorem ipsum challenge one</li><li>Dolor sit amet challenge two</li><li>Consectetur challenge three</li></ul></div>
+<div class="box"><h3><b class="k">c</b>Real-World Applications</h3><p>Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium.</p></div>
+</div></div></section>
+
+<section class="card" data-name="Design" style="--c:#f6d6f2"><div class="inner reveal">
+<span class="label">02 · Design</span>
+<h2>Consectetur adipiscing elit.</h2>
+<div class="cols">
+<div class="box"><h3><b class="k">a</b>Design Criteria</h3><p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nemo enim ipsam voluptatem quia voluptas sit aspernatur.</p></div>
+<div class="box"><h3><b class="k">b</b>Chosen Design</h3><p>Neque porro quisquam est, qui dolorem ipsum quia dolor sit amet.</p><div class="ph">Design diagram placeholder</div></div>
+<div class="box"><h3><b class="k">c</b>Choices &amp; Trade-offs</h3><p>Ut enim ad minima veniam, quis nostrum exercitationem ullam corporis suscipit laboriosam.</p></div>
+<div class="box"><h3><b class="k">d</b>Robustness, Durability &amp; Efficiency</h3><p>Quis autem vel eum iure reprehenderit qui in ea voluptate velit esse quam nihil molestiae.</p></div>
+</div></div></section>
+
+<section class="card" data-name="Implementation" style="--c:#ffdcd2"><div class="inner reveal">
+<span class="label">03 · Implementation</span>
+<h2>Sed do eiusmod tempor.</h2>
+<div class="cols">
+<div class="box"><h3><b class="k">a</b>Hardware</h3><p>Lorem ipsum dolor sit amet, consectetur adipiscing elit.</p><div class="ph">Hardware photo</div></div>
+<div class="box"><h3><b class="k">b</b>Parts List</h3><ul><li>Lorem ipsum part one</li><li>Dolor sit amet part two</li><li>Consectetur part three</li></ul></div>
+<div class="box"><h3><b class="k">c</b>Software</h3><p>Launch files, URDFs, and nodes described here. Sed do eiusmod tempor incididunt.</p><div class="ph">Software flow chart placeholder</div></div>
+<div class="box"><h3><b class="k">d</b>How the System Works</h3><ol><li>Lorem ipsum dolor sit amet</li><li>Consectetur adipiscing elit</li><li>Sed do eiusmod tempor</li><li>Ut labore et dolore magna</li></ol></div>
+</div></div></section>
+
+<section class="card" data-name="Results" style="--c:#ffc9dc"><div class="inner reveal">
+<span class="label">04 · Results</span>
+<h2>Ut enim ad minim veniam.</h2>
+<div class="box"><h3><b class="k">a</b>How Well Did It Work?</h3><p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore.</p></div>
+<div class="box" style="margin-top:1rem"><h3><b class="k">b</b>Pictures &amp; Video</h3><div class="ph" style="min-height:230px">Video placeholder: Skin tone run annotated.mp4</div><div class="cols"><div class="ph">Result photo 1</div><div class="ph">Result photo 2</div></div></div>
+</div></section>
+
+<section class="card" data-name="Conclusion" style="--c:#efdcff"><div class="inner reveal">
+<span class="label">05 · Conclusion</span>
+<h2>Duis aute irure dolor.</h2>
+<div class="cols">
+<div class="box"><h3><b class="k">a</b>Discussion of Results</h3><p>Lorem ipsum dolor sit amet. How well did the solution meet the design criteria?</p></div>
+<div class="box"><h3><b class="k">b</b>Difficulties</h3><p>Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip.</p></div>
+<div class="box"><h3><b class="k">c</b>Flaws, Hacks &amp; Improvements</h3><p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore.</p></div>
+</div></div></section>
+
+<section class="card" data-name="Team" style="--c:#ffe0ea"><div class="inner reveal">
+<span class="label">06 · Team</span>
+<h2>Meet the team.</h2>
+<div class="cols team2">
+<div class="box"><div class="av">AW</div><h3>Alicia Wang</h3><small>aliciaw208@berkeley.edu</small><p>Senior MechE undergrad on the Formula Electric team. Loves dancing, cooking, and trying new foods.</p><p><b>Contributions:</b> Lorem ipsum dolor sit amet.</p></div>
+<div class="box"><div class="av">JG</div><h3>Jacqueline Garcia Marin</h3><small>jacqlngarcia@berkeley.edu</small><p>Senior Mechanical Engineering student interested in bioengineering and human-centered design. Loves reading, pottery, and catsitting.</p><p><b>Contributions:</b> Lorem ipsum dolor sit amet.</p></div>
+<div class="box"><div class="av">RS</div><h3>Risha Suvarna</h3><small>rishasuvarna@berkeley.edu</small><p>Junior Mechanical Engineering student interested in mechatronics, robotics, and human-centered design. Loves hiking, new cuisines, and her dog.</p><p><b>Contributions:</b> Lorem ipsum dolor sit amet.</p></div>
+<div class="box"><div class="av">SM</div><h3>Shannon McFadden</h3><small>smcfadden@berkeley.edu</small><p>Junior studying EECS. Loves to cook, make coffee, and is trying to learn CAD and 3D printing.</p><p><b>Contributions:</b> Lorem ipsum dolor sit amet.</p></div>
+</div></div></section>
+
+<section class="card" data-name="Materials" style="--c:#fbd0df"><div class="inner reveal">
+<span class="label">07 · Additional Materials</span>
+<h2>Everything else.</h2>
+<div class="box"><ul>
+<li><b>(a)</b> Code, URDFs, and launch files: <i>link coming soon</i></li>
+<li><b>(b)</b> CAD models for hardware: <i>link coming soon</i></li>
+<li><b>(c)</b> Data sheets for components: <i>link coming soon</i></li>
+<li><b>(d)</b> Additional videos, images, and data: <i>link coming soon</i></li>
+<li><b>(e)</b> GitHub and other public links: <i>link coming soon</i></li>
+</ul></div>
+<div style="margin-top:1.2rem"><button class="go" data-go="0">Back to the start</button></div>
+</div></section>
+
+</div></div>
+
+<div class="ctrl"><button id="prev">Back</button><button id="next">Next</button></div>
+
+<script>
+var cards=[].slice.call(document.querySelectorAll(".card")),n=cards.length,cur=0,lock=false;
+var rail=document.getElementById("rail");
+cards.forEach(function(c,i){
+  var b=document.createElement("button");b.setAttribute("aria-label",c.dataset.name);b.dataset.go=i;
+  b.innerHTML="<span>"+c.dataset.name+"</span>";rail.appendChild(b);
+  [].forEach.call(c.querySelectorAll(".reveal>*"),function(el,k){el.style.setProperty("--i",k)});
+});
+var keys=["home","intro","design","implementation","results","conclusion","team","materials"];
+function show(i,instant){
+  i=Math.max(0,Math.min(n-1,i));
+  cur=i;
+  cards.forEach(function(c,k){
+    c.className=c.className.replace(/\b(past|now|next1|next2|far)\b/g,"").trim();
+    c.classList.add(k<i?"past":k===i?"now":k===i+1?"next1":k===i+2?"next2":"far");
+    c.setAttribute("aria-hidden",k!==i);
+  });
+  var now=cards[i];now.querySelector(".inner").scrollTop=0;
+  var r=now.querySelector(".reveal");r.classList.remove("reveal");void r.offsetWidth;r.classList.add("reveal");
+  [].forEach.call(rail.children,function(b,k){b.classList.toggle("on",k===i)});
+  document.getElementById("count").textContent=String(i+1).padStart(2,"0")+" / "+String(n).padStart(2,"0");
+  document.getElementById("prev").disabled=i===0;document.getElementById("next").disabled=i===n-1;
+  try{if(location.hash.slice(1)!==keys[i])history.replaceState(null,"","#"+keys[i])}catch(e){}
+}
+function go(i){if(lock||i===cur||i<0||i>=n)return;lock=true;setTimeout(function(){lock=false},900);show(i)}
+document.addEventListener("click",function(e){var t=e.target.closest("[data-go]");if(t)go(+t.dataset.go)});
+document.getElementById("prev").onclick=function(){go(cur-1)};
+document.getElementById("next").onclick=function(){go(cur+1)};
+document.addEventListener("keydown",function(e){
+  if(e.key==="ArrowRight"||e.key==="PageDown"||(e.key==="ArrowDown"&&atEdge(1))){e.preventDefault();go(cur+1)}
+  if(e.key==="ArrowLeft"||e.key==="PageUp"||(e.key==="ArrowUp"&&atEdge(-1))){e.preventDefault();go(cur-1)}
+});
+function atEdge(dir){var s=cards[cur].querySelector(".inner");return dir>0?s.scrollTop+s.clientHeight>=s.scrollHeight-2:s.scrollTop<=0}
+var acc=0,accT;
+window.addEventListener("wheel",function(e){
+  var dir=e.deltaY>0?1:-1;
+  if(!atEdge(dir)){acc=0;return}
+  acc+=e.deltaY;clearTimeout(accT);accT=setTimeout(function(){acc=0},200);
+  if(Math.abs(acc)>60){acc=0;go(cur+dir)}
+},{passive:true});
+var ty=null,tx=null;
+window.addEventListener("touchstart",function(e){ty=e.touches[0].clientY;tx=e.touches[0].clientX},{passive:true});
+window.addEventListener("touchend",function(e){
+  if(ty===null)return;var dy=ty-e.changedTouches[0].clientY,dx=tx-e.changedTouches[0].clientX;ty=null;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)){go(cur+(dx>0?1:-1));return}
+  if(Math.abs(dy)>60){var d=dy>0?1:-1;if(atEdge(d))go(cur+d)}
+},{passive:true});
+var start=keys.indexOf(location.hash.slice(1));show(start<0?0:start);
+</script>
+</body>
+</html>
